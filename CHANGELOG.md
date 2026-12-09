@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 - 2026-12-09
+
+- Fix the first-turn error on Gemini when the Companion extension is loaded. Gemini can now read the `companion_record` fields, and Companion still validates each record kind. Thanks to Dasha (@ashafterhours) for tracing the error, fixing it and adding the regression test in [#15](https://github.com/dantetekanem/pi-companion/pull/15).
 
 - Add an optional `launcher` setting. With it, every Pi process starts through the configured command: the main chat as an RPC child that keeps Companion's tools, and checks, reflection, pattern review and repair. `managedExtensions` skips `--no-extensions` for installations that refuse it. Without `launcher`, nothing changes.
 - Show the main binding and any launcher in `pi-companion status`.
