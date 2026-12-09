@@ -14,6 +14,7 @@ const alias = Object.fromEntries(['@earendil-works/pi-coding-agent', '@earendil-
 const jiti = createJiti(import.meta.url, { alias });
 const { ExperienceStore, recordEvidence, view } = await jiti.import('../src/experience.ts');
 const { review } = await jiti.import('../src/reflection.ts');
+const { Check } = await jiti.import('typebox/value');
 const emptyReview = () => ({ assessments: [], lessons: [], decisions: [], answers: [] });
 const response = data => ({ stopReason: 'stop', content: [{ type: 'text', text: JSON.stringify(data) }], usage: { cost: { total: 0.02 } } });
 function fixture(t) {
@@ -297,6 +298,24 @@ test('the agent can publish a question and a normal user answer is captured with
   await h.events.get('input')({ source: 'extension', text: h.fire(h.tasks[0]) }, h.ctx);
   assert.equal(h.store.load().questions[0].status, 'answered');
   assert.deepEqual(h.store.load().questions[0].answerIds, [answer.id]);
+});
+
+test('companion_record declares every field at the schema root while keeping the per-kind rules', async t => {
+  const h = await runtimeFixture(t);
+  const parameters = h.tools.get('companion_record').parameters;
+  const fields = [...new Set(parameters.anyOf.flatMap(variant => Object.keys(variant.properties)))].sort();
+  assert.equal(parameters.type, 'object');
+  assert.deepEqual(Object.keys(parameters.properties).sort(), fields);
+  for (const input of [
+    { kind: 'observation', id: 'seen', text: 'Noticed a late start.', evidenceIds: [] },
+    { kind: 'outcome', id: 'ran', taskId: 'task_reading', runId: 'run-1', text: 'Finished.', outcome: 'completed', evidenceIds: [] },
+    { kind: 'question', id: 'timing', text: 'When would this check help?', evidenceIds: [] },
+    { kind: 'publication', id: 'post', taskId: 'task_reading', runId: 'run-1', text: 'Posted.', evidenceIds: [] },
+    { kind: 'answer', id: 'reply', questionId: 'timing', evidenceIds: ['answer'] },
+    { kind: 'applied', id: 'moved', decisionId: 'friday-check', evidenceIds: ['answer'] },
+  ]) assert.equal(Check(parameters, input), true, input.kind);
+  assert.equal(Check(parameters, { kind: 'answer', id: 'reply', questionId: 'timing', evidenceIds: [] }), false);
+  assert.equal(Check(parameters, { kind: 'observation', id: 'seen', text: 'Noticed.', evidenceIds: [], runId: 'run-1' }), false);
 });
 
 test('scheduler receipts and task deliveries are observed without claiming a finished task or swallowing work', async t => {
