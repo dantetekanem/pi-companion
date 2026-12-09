@@ -1,7 +1,7 @@
 {
-  "name": "pi-companion",
+  "name": "@dantetekanem/pi-companion",
   "version": "0.1.7",
-  "private": true,
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
   "type": "module",
   "description": "A chat-first Companion CLI with recurring Pi checks and a persistent Pi conversation.",
   "bin": { "pi-companion": "./src/cli/main.mjs" },
