@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { ExperienceStore, record, recordEvidence, RecordSchema, type Evidence } from './experience.ts';
+import { ExperienceStore, record, recordEvidence, RecordParameters, type Evidence } from './experience.ts';
 import { experienceContext, review } from './reflection.ts';
 import { matchDelivery, reviewWakeText, ReviewScheduler, scheduledTasks, type ScheduledTask } from './review-scheduler.ts';
 import { legacyIsFenced } from './cli/migration/fence.mjs';
@@ -185,7 +185,7 @@ export function registerReinforcement(pi: ExtensionAPI, paths: ReinforcementPath
     name: 'companion_record',
     label: 'Companion record',
     description: 'Record Companion observations, run outcomes, questions, natural answers and applied schedule decisions. Questions publish to the existing Markdown feed. Use evidence IDs from Companion context; never invent user feedback. This is an agent tool, not a user workflow.',
-    parameters: { ...RecordSchema, type: 'object' },
+    parameters: RecordParameters,
     async execute(_callId, params, _signal, _onUpdate, ctx) {
       assertAllowed();
       const provider = ctx.model?.provider;

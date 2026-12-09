@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { Type, type Static } from 'typebox';
+import { Type, type Static, type TSchema } from 'typebox';
 import { Check } from 'typebox/value';
 import { Store } from './store.ts';
 import { references, answer } from './reflection-core.mjs';
@@ -28,6 +28,19 @@ export const RecordSchema = Type.Union([
   object({ kind: Type.Literal('answer'), id: id(), questionId: id(), evidenceIds: ids() }),
   object({ kind: Type.Literal('applied'), id: id(), decisionId: id(), evidenceIds: ids() }),
 ]);
+const fields = new Map<string, TSchema[]>();
+for (const variant of RecordSchema.anyOf) {
+  for (const [key, schema] of Object.entries<TSchema>(variant.properties)) {
+    const schemas = fields.get(key) ?? [];
+    if (!schemas.some(known => isDeepStrictEqual(known, schema))) schemas.push(schema);
+    fields.set(key, schemas);
+  }
+}
+export const RecordParameters = {
+  ...RecordSchema,
+  type: 'object' as const,
+  properties: Object.fromEntries([...fields].map(([key, schemas]) => [key, schemas.length === 1 ? schemas[0] : Type.Union(schemas)])),
+};
 export type Reflection = {
   assessments: {
     taskId: string;
